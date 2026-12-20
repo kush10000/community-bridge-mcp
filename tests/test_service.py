@@ -189,7 +189,9 @@ def test_ac09_repeat_payment(as_, db):
     cw, pm, fin = as_("cw_a"), as_("pm_a"), as_("fin_a")
     rid = approved(cw, pm, "300.00")
     fin.record_payment({"request_id": rid})
-    # Keep money committed in F1, so only the state check can stop a repeat.
+    # Keep money committed in F1, so only the state rules (the state check, the
+    # guarded status update and the UNIQUE payment rule) can stop a repeat; the
+    # fund's committed guard no longer hides it.
     approved(cw, pm, "500.00")
     before = snapshot(db)
 
