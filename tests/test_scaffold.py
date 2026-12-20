@@ -1,4 +1,4 @@
-"""T1: the server starts over stdio with 0 tools, and src/ never writes to stdout."""
+"""T1: the server starts over stdio, and src/ never writes to stdout."""
 
 import re
 import sys
@@ -12,7 +12,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 SRC = Path(__file__).resolve().parent.parent / "src"
 
 
-def test_server_starts_over_stdio_with_no_tools(seeded_db):
+def test_server_starts_over_stdio(seeded_db):
     async def run():
         params = StdioServerParameters(
             command=sys.executable,
@@ -26,7 +26,7 @@ def test_server_starts_over_stdio_with_no_tools(seeded_db):
                     return await session.list_tools()
 
     result = anyio.run(run)
-    assert result.tools == []
+    assert len(result.tools) == 10  # T7; the full listing is checked in test_e2e.py
 
 
 def test_no_print_in_src():
