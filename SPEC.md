@@ -362,9 +362,41 @@ Fund figures are shown as allocation / available / committed / paid.
 | 2026-12-20 | v1 | Initial specification | Baseline before implementation |
 | 2026-12-20 | v1.1 | §10: agent writes tests and code; I review tests against §9 and run break-it checks before a task is green | I'm not writing code myself; review and break-it checks keep verification independent of the agent |
 | 2026-12-20 | v1.2 | Added INTERNAL_ERROR | Break-it checks showed the database constraints can stop a bad write with a raw database error; callers need a structured error, and internals must not leak |
+| 2026-12-20 | v1.3 | bridge/demo.py exempt from the no-print check | The demo is a client that prints to the terminal; the server code stays print-free |
 
 ## 14. Traceability (completed during implementation)
 
+Files are under `src/bridge/` and `tests/`. Results are from the final run on 2026-12-20: `195 passed in 9.25s` (Python 3.12.16, pytest 9.2.0). "Pass" means every listed test passed in that run.
+
 | Requirement | Implementation | Tests | Result |
 |---|---|---|---|
-| _to be filled from actual code and test output_ | | | |
+| AUTH-1 | `server.py` `open_service`; `auth.py` `resolve_identity` | `test_auth.py`: `test_ac18_server_exits_nonzero_without_valid_identity[unset]`, `[ghost]`, `test_resolve_identity_known`, `test_resolve_identity_rejects[None/''/ghost]`, `test_server_exits_nonzero_when_database_missing` | Pass |
+| AUTH-2 | `service.py` `_check_args` (rejects unknown properties); `tools.py` input schemas with `additionalProperties: false` | `test_service.py`: `test_ac19_extra_role_argument_rejected`, `test_ac20_purpose_text_grants_nothing`; `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio`; `test_tools.py`: `test_ten_tools_with_schemas_and_descriptions` | Pass |
+| AUTH-3 | `service.py` `whoami`, `list_participants`, `list_funds`, `get_fund_summary`, `get_request`, `list_requests` (all filtered by `ctx.nonprofit_id`); `auth.py` `PERMISSIONS` | `test_service.py`: `test_ac17_lists_show_only_own_nonprofit`; `test_auth.py`: `test_guard[<read tool>-<each role>]` | Pass |
+| AUTH-4 | `auth.py` `PERMISSIONS`, `require_role`; called first in every `BridgeService` method | `test_auth.py`: `test_guard[*]` (30 cases), `test_guard_denies_unknown_tool[*]`; `test_service.py`: `test_ac14_wrong_role_forbidden`; `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio` (wrong role + bad arguments gives FORBIDDEN) | Pass |
+| AUTH-5 | `service.py` `_load_request`, `_load_fund`, `_require_participant` | `test_service.py`: `test_ac15_other_nonprofit_not_found`, `test_ac16_create_with_other_nonprofits_records` | Pass |
+| LOOK-1 | `service.py` `list_participants` | `test_service.py`: `test_ac17_lists_show_only_own_nonprofit`; `test_tools.py`: `test_every_tool_output_matches_its_output_schema` | Pass |
+| LOOK-2 | `service.py` `list_funds`, `_fund_dict` | `test_service.py`: `test_ac17_lists_show_only_own_nonprofit`; `test_tools.py`: `test_every_tool_output_matches_its_output_schema` | Pass |
+| LOOK-3 | `service.py` `get_fund_summary`, `_fund_dict` | `test_service.py`: `test_ac07_cent_exact_arithmetic`; `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio`; `test_demo.py`: `test_demo_runs_from_clean_reset` | Pass |
+| LOOK-4 | `service.py` `whoami` | `test_service.py`: `test_ac19_extra_role_argument_rejected`; `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio` | Pass |
+| REQ-1 | `service.py` `create_request` | `test_service.py`: `test_ac01_create_request_pending_no_money_moves` | Pass |
+| REQ-2 | `service.py` `create_request` (inserts only; no fund update) | `test_service.py`: `test_ac01_create_request_pending_no_money_moves` | Pass |
+| REQ-3 | `tools.py` `TOOLS` (no edit tool exists) | `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio` (exact set of 10 tool names) | Pass |
+| REQ-4 | `service.py` `get_request`, `list_requests`, `_request_dict` | `test_service.py`: `test_ac03_payment_moves_committed_to_paid` (payment in the result of `record_payment`), `test_ac17_lists_show_only_own_nonprofit` (fund and participant filters); `test_tools.py`: `test_every_tool_output_matches_its_output_schema` | Partial. **Untested:** the `status` filter, `VALIDATION_ERROR` for a bad status, and `get_request` returning the payment of a Paid request |
+| REQ-5 | `service.py` `create_request` → `_require_participant`, `_load_fund` | `test_service.py`: `test_ac16_create_with_other_nonprofits_records` | Pass |
+| LIFE-1 | `db.py` CHECK on `status`; `service.py` `STATUSES` | `test_service.py`: `test_ac01`–`test_ac04` | Pass |
+| LIFE-2 | `service.py` state checks in `approve_request`, `reject_request`, `record_payment`, and the guarded status UPDATEs | `test_service.py`: `test_ac10_pay_pending_request`, `test_ac11_invalid_transitions` | Pass |
+| LIFE-3 | `service.py` `approve_request` (BEGIN IMMEDIATE, guarded fund UPDATE) | `test_service.py`: `test_ac02_approve_reserves_amount`, `test_ac05_insufficient_funds`, `test_ac06_approve_exactly_available`; `test_concurrency.py`: `test_ac12_concurrent_approvals_cannot_overspend[0–49]` | Pass |
+| LIFE-4 | `service.py` `reject_request` | `test_service.py`: `test_ac04_reject_moves_no_money` | Pass |
+| LIFE-5 | `service.py` `record_payment` | `test_service.py`: `test_ac03_payment_moves_committed_to_paid`; `test_concurrency.py`: `test_ac13_concurrent_payments_pay_once[0–49]` | Pass |
+| LIFE-6 | `service.py` `approve_request` (ALREADY_APPROVED), `record_payment` (ALREADY_PAID) | `test_service.py`: `test_ac08_repeat_approval`, `test_ac09_repeat_payment`; `test_concurrency.py`: `test_ac13_concurrent_payments_pay_once[0–49]` | Pass |
+| MON-1 | `db.py` INTEGER cents columns; `money.py` `parse_amount`, `format_cents`, `MAX_CENTS` | `test_money.py`: `test_parse_accepts[*]`, `test_format[*]`; `test_service.py`: `test_ac07_cent_exact_arithmetic` | Pass. The 64-bit upper limit check (`amount is too large`) is **untested** |
+| MON-2 | `money.py` `parse_amount`, `decimal_to_cents` | `test_money.py`: `test_parse_rejects[*]` (8 cases), `test_conversion_never_truncates_when_pattern_is_bypassed`; `test_service.py`: `test_ac21_invalid_input_rejected[*]` (9 cases) | Pass |
+| MON-3 | `service.py` `_fund_dict` (available computed); `db.py` fund CHECKs; guarded UPDATE in `approve_request` | `test_service.py`: `test_ac05_insufficient_funds`, `test_ac06_approve_exactly_available`; `test_db.py`: `test_rejects_fund_overcommitted_on_insert`, `test_rejects_fund_overcommitted_on_update` | Pass |
+| MON-4 | `service.py` `approve_request`, `record_payment` (fund and request change in one transaction) | `test_service.py`: `test_mon4_invariant_after_mixed_activity`; `test_concurrency.py`: `test_ac12_*[0–49]`, `test_ac13_*[0–49]` (all use `conftest.assert_mon4`) | Pass |
+| INT-1 | `service.py` `_transaction` (ROLLBACK on any exception); `tools.py` `call_tool` (INTERNAL_ERROR) | Every failure test in `test_service.py` compares a table snapshot before and after (`test_ac05`, `ac08`–`ac11`, `ac14`–`ac16`, `ac19`–`ac21`); `test_e2e.py`: `test_internal_error_on_database_failure` | Pass |
+| INT-2 | `service.py` BEGIN IMMEDIATE + guarded UPDATEs; `db.py` CHECK and UNIQUE(request_id) | `test_concurrency.py`: `test_ac12_*[0–49]`, `test_ac13_*[0–49]`; `test_db.py`: `test_rejects_duplicate_payment_for_one_request` | Pass. Busy past the 5 s timeout (§5) is **untested** |
+| OPS-1 | `db.py` `db_path`, `connect` | `test_reset.py`: `test_ac23_reset_twice_gives_identical_data` | Pass |
+| OPS-2 | `reset.py` `reset`, `main` | `test_reset.py`: `test_ac23_reset_twice_gives_identical_data`, `test_seed_contents` | Pass |
+| OPS-3 | `server.py` `configure_logging`, `serve_stdio`; SDK `stdio_server` | `test_e2e.py`: `test_ac22_ac19_ac24_end_to_end_over_stdio`; `test_scaffold.py`: `test_server_starts_over_stdio`, `test_no_print_in_src` | Pass. Partly ensured by the SDK, which points stdout at stderr while serving (see README) |
+| OPS-4 | `pyproject.toml` (`mcp==2.4.0`, `pytest==9.2.0`), `uv.lock`; README commands | No automated test. The README commands were run by hand in this session | **Untested** (manual check only) |

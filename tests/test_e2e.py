@@ -70,6 +70,9 @@ def test_ac22_ac19_ac24_end_to_end_over_stdio(tmp_path):
                     "participant_id": "P1", "fund_id": "F1", "purpose": "December rent",
                     "amount": "300.00", "role": "program_manager"})
                 seen["whoami"] = ok(await s.call_tool("whoami", {}))
+                # §5 order over MCP: wrong role + bad arguments -> FORBIDDEN, not VALIDATION_ERROR.
+                seen["order"] = await s.call_tool("approve_request", {
+                    "request_id": "not-a-number", "role": "program_manager"})
                 seen["created"] = ok(await s.call_tool("create_request", {
                     "participant_id": "P1", "fund_id": "F1", "purpose": "December rent",
                     "amount": "300.00"}))
@@ -95,6 +98,8 @@ def test_ac22_ac19_ac24_end_to_end_over_stdio(tmp_path):
     assert seen["bad"].structured_content["code"] == "VALIDATION_ERROR"
     assert seen["bad"].structured_content["message"] == "unknown argument(s): role"  # the server's own check
     assert seen["whoami"]["role"] == "case_worker"
+    assert seen["order"].is_error
+    assert seen["order"].structured_content["code"] == "FORBIDDEN"
 
     # AC-22: create -> approve -> pay, final F1 = 10,000 / 9,700 / 0 / 300
     assert seen["created"]["status"] == "Pending"

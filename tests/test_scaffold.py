@@ -29,10 +29,15 @@ def test_server_starts_over_stdio(seeded_db):
     assert len(result.tools) == 10  # T7; the full listing is checked in test_e2e.py
 
 
+# The demo is an MCP *client*: its stdout is the terminal, not a protocol stream.
+NO_PRINT_EXEMPT = {Path("bridge/demo.py")}
+
+
 def test_no_print_in_src():
     offenders = [
         f"{path.relative_to(SRC)}:{n}"
         for path in SRC.rglob("*.py")
+        if path.relative_to(SRC) not in NO_PRINT_EXEMPT
         for n, line in enumerate(path.read_text().splitlines(), 1)
         if re.search(r"\bprint\s*\(|sys\.stdout", line)
     ]

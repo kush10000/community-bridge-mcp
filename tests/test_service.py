@@ -204,7 +204,8 @@ def test_ac09_repeat_payment(as_, db):
 def test_ac10_pay_pending_request(as_, db):
     cw, pm = as_("cw_a"), as_("pm_a")
     # Another approved request keeps money committed in F1, so only the state
-    # check (not the fund's committed guard) can stop this payment.
+    # rules (the state check plus the guarded status update) can stop this
+    # payment; the fund's committed guard no longer hides it.
     approved(cw, pm, "500.00")
     rid = create(cw, "300.00")
     before = snapshot(db)
