@@ -215,6 +215,8 @@ SPEC §14 maps every requirement ID to code and tests, and marks these gaps.
 ## Repository history
 
 ```
+be1f037 Clarify AC-9 test comment
+ec1a9a5 T9–T10: demo, README, traceability, AI notes
 beecaf8 T7–T8: MCP tools, end-to-end tests, INTERNAL_ERROR handling
 d7fa0ed T6: concurrency tests
 3ac9bac T5: domain service; spec v1.2

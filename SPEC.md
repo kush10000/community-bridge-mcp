@@ -2,6 +2,7 @@
 ## Specification v1 (initial, written before implementation)
 
 Status: v1 baseline. Changes after implementation starts are recorded in §13 Revisions.
+The initial v1, as committed before implementation, is preserved unchanged in SPEC_v1_initial.md (commit 59d825b).
 Language: Python 3.12, official MCP Python SDK, SQLite (stdlib `sqlite3`), pytest.
 
 ---
