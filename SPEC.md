@@ -1,7 +1,7 @@
 # Community Bridge – Emergency Assistance Funding MCP Server
 ## Specification v1 (initial, written before implementation)
 
-Status: v1 baseline. Changes after implementation starts are recorded in §12 Revisions.
+Status: v1 baseline. Changes after implementation starts are recorded in §13 Revisions.
 Language: Python 3.12, official MCP Python SDK, SQLite (stdlib `sqlite3`), pytest.
 
 ---
@@ -307,7 +307,8 @@ Fund figures are shown as allocation / available / committed / paid.
 
 **Delegating to an AI coding agent.**
 - One task per prompt. Give the agent the relevant spec sections and requirement IDs, and list the files it may touch.
-- Acceptance tests are written or approved by me first, then the agent implements against them.
+- The agent writes tests and code together. Before a task counts as green, I review the tests against the §9 acceptance criteria and the requirement IDs: every listed case has a test, and each test expects the value the spec states.
+- Break-it check: for each key rule (funds check, state check, role check, nonprofit filter, single payment), the agent temporarily breaks the code. I confirm the matching test fails, then the change is reverted.
 - Every diff is reviewed against this checklist:
   - no floats for money
   - no `print`/stdout writes
@@ -358,6 +359,7 @@ Fund figures are shown as allocation / available / committed / paid.
 | Date | Version | Change | Reason |
 |---|---|---|---|
 | 2026-12-20 | v1 | Initial specification | Baseline before implementation |
+| 2026-12-20 | v1.1 | §10: agent writes tests and code; I review tests against §9 and run break-it checks before a task is green | I'm not writing code myself; review and break-it checks keep verification independent of the agent |
 
 ## 14. Traceability (completed during implementation)
 
