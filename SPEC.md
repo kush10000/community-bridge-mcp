@@ -211,6 +211,7 @@ All amounts are `INTEGER` cents (64-bit in SQLite). All timestamps are UTC ISO 8
 | `ALREADY_APPROVED` | Repeat approval |
 | `ALREADY_PAID` | Repeat payment |
 | `INSUFFICIENT_FUNDS` | Available is less than the amount |
+| `INTERNAL_ERROR` | Unexpected failure; no state changed; details logged to stderr only |
 
 **Shared shapes**
 
@@ -360,6 +361,7 @@ Fund figures are shown as allocation / available / committed / paid.
 |---|---|---|---|
 | 2026-12-20 | v1 | Initial specification | Baseline before implementation |
 | 2026-12-20 | v1.1 | §10: agent writes tests and code; I review tests against §9 and run break-it checks before a task is green | I'm not writing code myself; review and break-it checks keep verification independent of the agent |
+| 2026-12-20 | v1.2 | Added INTERNAL_ERROR | Break-it checks showed the database constraints can stop a bad write with a raw database error; callers need a structured error, and internals must not leak |
 
 ## 14. Traceability (completed during implementation)
 

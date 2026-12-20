@@ -12,6 +12,7 @@ class ErrorCode(StrEnum):
     ALREADY_APPROVED = "ALREADY_APPROVED"  # Repeat approval
     ALREADY_PAID = "ALREADY_PAID"  # Repeat payment
     INSUFFICIENT_FUNDS = "INSUFFICIENT_FUNDS"  # Available is less than the amount
+    INTERNAL_ERROR = "INTERNAL_ERROR"  # Unexpected failure; no state changed; details on stderr only
 
 
 class BridgeError(Exception):
