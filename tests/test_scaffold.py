@@ -1,0 +1,39 @@
+"""T1: the server starts over stdio with 0 tools, and src/ never writes to stdout."""
+
+import os
+import re
+import sys
+from pathlib import Path
+
+import anyio
+from mcp import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+
+
+def test_server_starts_over_stdio_with_no_tools():
+    async def run():
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "bridge.server"],
+            env={**os.environ, "PYTHONPATH": str(SRC)},
+        )
+        with anyio.fail_after(30):
+            async with stdio_client(params) as (read, write):
+                async with ClientSession(read, write) as session:
+                    await session.initialize()
+                    return await session.list_tools()
+
+    result = anyio.run(run)
+    assert result.tools == []
+
+
+def test_no_print_in_src():
+    offenders = [
+        f"{path.relative_to(SRC)}:{n}"
+        for path in SRC.rglob("*.py")
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if re.search(r"\bprint\s*\(|sys\.stdout", line)
+    ]
+    assert offenders == []
