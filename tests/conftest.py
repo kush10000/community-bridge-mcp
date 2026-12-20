@@ -36,3 +36,22 @@ def seeded_db(tmp_path):
     reset(conn)
     conn.close()
     return path
+
+
+def assert_mon4(conn):
+    """MON-4 for every fund: committed = total of Approved requests,
+    paid = total of Paid requests = total of payments."""
+    rows = conn.execute("""
+        SELECT f.id, f.committed_cents, f.paid_cents,
+               (SELECT COALESCE(SUM(amount_cents), 0) FROM assistance_request r
+                 WHERE r.fund_id = f.id AND r.status = 'Approved') AS approved_total,
+               (SELECT COALESCE(SUM(amount_cents), 0) FROM assistance_request r
+                 WHERE r.fund_id = f.id AND r.status = 'Paid') AS paid_total,
+               (SELECT COALESCE(SUM(p.amount_cents), 0) FROM payment p
+                  JOIN assistance_request r ON r.id = p.request_id
+                 WHERE r.fund_id = f.id) AS payments_total
+          FROM fund f ORDER BY f.id
+    """).fetchall()
+    for r in rows:
+        assert r["committed_cents"] == r["approved_total"], f"MON-4 committed drift on {r['id']}"
+        assert r["paid_cents"] == r["paid_total"] == r["payments_total"], f"MON-4 paid drift on {r['id']}"

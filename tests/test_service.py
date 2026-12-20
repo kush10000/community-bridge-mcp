@@ -10,6 +10,7 @@ before the call and asserts they are identical afterwards (INT-1).
 """
 
 import pytest
+from conftest import assert_mon4
 
 from bridge.auth import Role, resolve_identity
 from bridge.db import connect
@@ -374,20 +375,7 @@ def test_mon4_invariant_after_mixed_activity(as_, db):
     fin_b.record_payment({"request_id": paid_b})
     create(cw_b, "1.00", participant="P2", fund="F2")  # stays Pending
 
-    rows = db.execute("""
-        SELECT f.id, f.committed_cents, f.paid_cents,
-               (SELECT COALESCE(SUM(amount_cents), 0) FROM assistance_request r
-                 WHERE r.fund_id = f.id AND r.status = 'Approved') AS approved_total,
-               (SELECT COALESCE(SUM(amount_cents), 0) FROM assistance_request r
-                 WHERE r.fund_id = f.id AND r.status = 'Paid') AS paid_total,
-               (SELECT COALESCE(SUM(p.amount_cents), 0) FROM payment p
-                  JOIN assistance_request r ON r.id = p.request_id
-                 WHERE r.fund_id = f.id) AS payments_total
-          FROM fund f ORDER BY f.id
-    """).fetchall()
-    for r in rows:
-        assert r["committed_cents"] == r["approved_total"], r["id"]
-        assert r["paid_cents"] == r["paid_total"] == r["payments_total"], r["id"]
+    assert_mon4(db)
 
     assert figures(db, "F1") == ("10000.00", "8765.43", "0.01", "1234.56")
     assert figures(db, "F2") == ("8000.00", "7200.01", "0.00", "799.99")
