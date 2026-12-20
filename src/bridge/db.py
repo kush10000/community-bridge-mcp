@@ -4,8 +4,14 @@ All money columns are INTEGER cents (64-bit in SQLite).
 All timestamps are UTC ISO 8601 text.
 """
 
+import os
 import sqlite3
 from pathlib import Path
+
+DEFAULT_DB_PATH = "data/bridge.db"
+
+# Drop order respects foreign keys (children first).
+TABLES = ("payment", "assistance_request", "fund", "participant", "staff", "nonprofit")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS nonprofit (
@@ -66,18 +72,35 @@ CREATE TABLE IF NOT EXISTS payment (
 """
 
 
-def connect(path: str | Path) -> sqlite3.Connection:
+def db_path() -> Path:
+    """Database file from BRIDGE_DB, defaulting to data/bridge.db (relative to the working directory)."""
+    return Path(os.environ.get("BRIDGE_DB", DEFAULT_DB_PATH))
+
+
+def connect(path: str | Path, *, must_exist: bool = False) -> sqlite3.Connection:
     """Open the database with foreign keys on and a busy timeout.
 
     isolation_level=None leaves transactions to explicit BEGIN statements
     (SPEC §5: writes use BEGIN IMMEDIATE).
+    With must_exist=True a missing file raises sqlite3.OperationalError
+    instead of silently creating an empty database.
     """
-    conn = sqlite3.connect(path, timeout=5.0, isolation_level=None)
+    if must_exist:
+        target, uri = f"{Path(path).resolve().as_uri()}?mode=rw", True
+    else:
+        target, uri = str(path), False
+    conn = sqlite3.connect(target, timeout=5.0, isolation_level=None, uri=uri)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
 def create_schema(conn: sqlite3.Connection) -> None:
-    """Create all tables if they do not exist."""
-    conn.executescript(SCHEMA)
+    """Create all tables if they do not exist.
+
+    Runs statement by statement (not executescript) so it can be part of a
+    caller's open transaction.
+    """
+    for statement in SCHEMA.split(";"):
+        if statement.strip():
+            conn.execute(statement)

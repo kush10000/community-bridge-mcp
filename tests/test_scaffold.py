@@ -1,23 +1,23 @@
 """T1: the server starts over stdio with 0 tools, and src/ never writes to stdout."""
 
-import os
 import re
 import sys
 from pathlib import Path
 
 import anyio
+from conftest import bridge_env
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 
 
-def test_server_starts_over_stdio_with_no_tools():
+def test_server_starts_over_stdio_with_no_tools(seeded_db):
     async def run():
         params = StdioServerParameters(
             command=sys.executable,
             args=["-m", "bridge.server"],
-            env={**os.environ, "PYTHONPATH": str(SRC)},
+            env=bridge_env(seeded_db, "cw_a"),
         )
         with anyio.fail_after(30):
             async with stdio_client(params) as (read, write):
